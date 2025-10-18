@@ -19,6 +19,7 @@ dependencies:
   shared_preferences: ^2.2.2
   geolocator: ^12.0.0
   permission_handler: ^11.3.1
+  flutter_launcher_icons: ^0.14.4
 
 dev_dependencies:
   flutter_test:
@@ -26,7 +27,6 @@ dev_dependencies:
   flutter_lints: ^3.0.2
 
   # Launcher icons generator
-  flutter_launcher_icons: ^0.13.1
 
 flutter:
   uses-material-design: true

@@ -18,24 +18,49 @@ class WaterPollutionApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Water Pollution Reporter',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        primarySwatch: Colors.lime,
-        scaffoldBackgroundColor: Colors.grey.shade100,
+        primarySwatch: Colors.teal,
+        scaffoldBackgroundColor: Colors.black,
+        fontFamily: 'Roboto',
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.lime,
-            foregroundColor: Colors.black,
+            backgroundColor: Colors.teal.shade600,
+            foregroundColor: Colors.white,
+            shadowColor: Colors.teal.shade300,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
             ),
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
+            elevation: 8,
           ),
         ),
         cardTheme: CardThemeData(
-          elevation: 4,
+          elevation: 8,
+          shadowColor: Colors.teal.shade300.withOpacity(0.3),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
+        ),
+        textTheme: TextTheme(
+          headlineLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.teal.shade300),
+          headlineMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: Colors.teal.shade400),
+          bodyLarge: TextStyle(fontSize: 16, color: Colors.white),
+          bodyMedium: TextStyle(fontSize: 14, color: Colors.teal.shade200),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: Colors.teal.shade900.withOpacity(0.3),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        ),
+        appBarTheme: AppBarTheme(
+          backgroundColor: Colors.teal.shade800,
+          foregroundColor: Colors.white,
+          elevation: 4,
         ),
       ),
       home: const SplashScreen(),
@@ -84,7 +109,7 @@ class PollutionReport {
   }
 }
 
-// ---------------- SPLASH SCREEN WITH SEWAGE ANIMATION ----------------
+// ---------------- SPLASH SCREEN ----------------
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -193,17 +218,7 @@ class _SplashScreenState extends State<SplashScreen>
     if (mounted) {
       Navigator.pushReplacement(
         context,
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) =>
-          const LoginScreen(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            final slide = Tween<Offset>(
-              begin: const Offset(0, 1),
-              end: Offset.zero,
-            ).animate(animation);
-            return SlideTransition(position: slide, child: child);
-          },
-        ),
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
       );
     }
   }
@@ -240,11 +255,11 @@ class _SplashScreenState extends State<SplashScreen>
                       width: 120,
                       height: 120,
                       decoration: BoxDecoration(
-                        color: Colors.lime.shade600,
+                        color: Colors.teal.shade600,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.lime.shade300,
+                            color: Colors.teal.shade300,
                             blurRadius: 20,
                             spreadRadius: 5,
                           ),
@@ -253,7 +268,7 @@ class _SplashScreenState extends State<SplashScreen>
                       child: const Icon(
                         Icons.engineering,
                         size: 60,
-                        color: Colors.black,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -270,11 +285,11 @@ class _SplashScreenState extends State<SplashScreen>
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
-                            color: Colors.lime.shade400,
+                            color: Colors.teal.shade400,
                             letterSpacing: 2,
                             shadows: [
                               Shadow(
-                                color: Colors.lime.shade700,
+                                color: Colors.teal.shade700,
                                 blurRadius: 10,
                                 offset: const Offset(2, 2),
                               ),
@@ -287,11 +302,11 @@ class _SplashScreenState extends State<SplashScreen>
                           style: TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.bold,
-                            color: Colors.lime.shade300,
+                            color: Colors.teal.shade300,
                             letterSpacing: 3,
                             shadows: [
                               Shadow(
-                                color: Colors.lime.shade600,
+                                color: Colors.teal.shade600,
                                 blurRadius: 15,
                                 offset: const Offset(3, 3),
                               ),
@@ -335,34 +350,30 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Widget _buildFloatingParticle(int index) {
-    return AnimatedBuilder(
-      animation: _sewageController,
-      builder: (context, child) {
-        final progress = (_sewageController.value + index * 0.1) % 1.0;
-        final x = progress * MediaQuery.of(context).size.width;
-        final y = 100.0 + (index * 30) % 400;
+    final random = math.Random(index);
+    final startX = random.nextDouble() * MediaQuery.of(context).size.width;
+    final startY = random.nextDouble() * MediaQuery.of(context).size.height;
+    final size = 4.0 + random.nextDouble() * 8.0;
+    final opacity = 0.3 + random.nextDouble() * 0.4;
 
-        return Positioned(
-          left: x,
-          top: y,
-          child: Opacity(
-            opacity: 0.6,
-            child: Container(
-              width: 8.0 + (index % 3) * 2.0,
-              height: 8.0 + (index % 3) * 2.0,
-              decoration: BoxDecoration(
-                color: Colors.brown.shade600,
-                shape: BoxShape.circle,
-              ),
-            ),
+    return Positioned(
+      left: startX + (_sewageFlowAnimation.value * 100 * (random.nextBool() ? 1 : -1)),
+      top: startY + (_sewageFlowAnimation.value * 50 * (random.nextBool() ? 1 : -1)),
+      child: Opacity(
+        opacity: opacity,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: Colors.teal.shade300,
+            shape: BoxShape.circle,
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
-// Custom painter for sewage water animation
 class SewageWaterPainter extends CustomPainter {
   final double animationValue;
 
@@ -371,45 +382,46 @@ class SewageWaterPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.brown.shade800
       ..style = PaintingStyle.fill;
 
+    // Create wave path
     final path = Path();
+    path.moveTo(0, size.height);
 
-    // Create flowing sewage water effect
-    for (int i = 0; i < 5; i++) {
-      final y = 50.0 + i * 80.0;
-      final waveOffset = animationValue * 2 * math.pi;
-      final amplitude = 20.0 + i * 5.0;
-
-      path.reset();
-      path.moveTo(0, y);
-
-      for (double x = 0; x <= size.width; x += 5) {
-        final wave = math.sin((x / 50) + waveOffset + i) * amplitude;
-        path.lineTo(x, y + wave);
-      }
-
-      path.lineTo(size.width, size.height);
-      path.lineTo(0, size.height);
-      path.close();
-
-      // Add some transparency for layered effect
-      paint.color = Colors.brown.shade800.withValues(alpha: 0.3 + i * 0.1);
-      canvas.drawPath(path, paint);
+    for (double x = 0; x <= size.width; x += 20) {
+      final y = size.height * 0.8 +
+          math.sin((x / size.width * 4 * math.pi) + animationValue * 2 * math.pi) * 30 +
+          math.sin((x / size.width * 8 * math.pi) + animationValue * 4 * math.pi) * 15;
+      path.lineTo(x, y);
     }
 
-    // Add some floating debris
-    final debrisPaint = Paint()
-      ..color = Colors.brown.shade900
+    path.lineTo(size.width, size.height);
+    path.close();
+
+    // Gradient for sewage water
+    final gradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Colors.teal.shade900.withOpacity(0.8),
+        Colors.teal.shade800.withOpacity(0.6),
+        Colors.teal.shade700.withOpacity(0.4),
+        Colors.teal.shade600.withOpacity(0.2),
+      ],
+    );
+
+    paint.shader = gradient.createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    canvas.drawPath(path, paint);
+
+    // Add some bubbles/particles
+    final bubblePaint = Paint()
+      ..color = Colors.teal.shade300.withOpacity(0.3)
       ..style = PaintingStyle.fill;
 
-    for (int i = 0; i < 8; i++) {
-      final x = (animationValue * size.width + i * 100) % size.width;
-      final y = 100.0 + (i * 50) % 300;
-      final debrisSize = 3.0 + (i % 3);
-
-      canvas.drawCircle(Offset(x, y), debrisSize, debrisPaint);
+    for (int i = 0; i < 20; i++) {
+      final x = (i * 37.5 + animationValue * 50) % size.width;
+      final y = size.height * 0.7 + math.sin(i * 0.5 + animationValue * 3) * 20;
+      canvas.drawCircle(Offset(x, y), 2 + math.sin(i) * 1, bubblePaint);
     }
   }
 
@@ -425,46 +437,22 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen>
-    with SingleTickerProviderStateMixin {
+class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-
-  late AnimationController _controller;
-  late Animation<double> _fadeAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller =
-        AnimationController(vsync: this, duration: const Duration(seconds: 2));
-    _fadeAnimation = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
-    _controller.forward();
-  }
 
   void _login() {
     if (_formKey.currentState!.validate()) {
       Navigator.pushReplacement(
         context,
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) =>
-          const MainScreen(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            final slide = Tween<Offset>(
-              begin: const Offset(0, 1),
-              end: Offset.zero,
-            ).animate(animation);
-            return SlideTransition(position: slide, child: child);
-          },
-        ),
+        MaterialPageRoute(builder: (context) => const MainScreen()),
       );
     }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
     usernameController.dispose();
     passwordController.dispose();
     super.dispose();
@@ -472,256 +460,422 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.blue.shade50,
-                Colors.green.shade50,
-                Colors.lime.shade100,
-              ],
-            ),
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFFE0F7FA),
+              const Color(0xFFB2EBF2),
+              const Color(0xFF80DEEA),
+              const Color(0xFF4DD0E1),
+            ],
+            stops: const [0.0, 0.3, 0.7, 1.0],
           ),
-          child: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
-                child: Card(
-                  elevation: 20,
-                  shadowColor: Colors.black26,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Container(
-                    width: double.infinity,
-                    constraints: const BoxConstraints(maxWidth: 400),
-                    padding: const EdgeInsets.all(32.0),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.white,
-                          Colors.grey.shade50,
-                        ],
-                      ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24.0),
+              child: Card(
+                elevation: 24,
+                shadowColor: Colors.teal.shade200.withOpacity(0.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  padding: const EdgeInsets.all(36.0),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white,
+                        Colors.grey.shade50,
+                        const Color(0xFFF0F8FF),
+                      ],
+                      stops: const [0.0, 0.5, 1.0],
                     ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // App Logo and Title
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.lime.shade400,
-                                  Colors.green.shade400,
-                                ],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.lime.shade300,
-                                  blurRadius: 20,
-                                  spreadRadius: 5,
-                                ),
+                    border: Border.all(
+                      color: Colors.teal.shade100.withOpacity(0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.teal.shade400,
+                                Colors.cyan.shade400,
+                                Colors.blue.shade500,
                               ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
-                            child: const Icon(
-                              Icons.water_drop,
-                              size: 60,
-                              color: Colors.white,
-                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.teal.shade300.withOpacity(0.6),
+                                blurRadius: 25,
+                                spreadRadius: 8,
+                                offset: const Offset(0, 4),
+                              ),
+                              BoxShadow(
+                                color: Colors.cyan.shade200.withOpacity(0.4),
+                                blurRadius: 15,
+                                spreadRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 24),
-
-                          // Guardian Login Title
-                          const Text(
+                          child: const Icon(
+                            Icons.water_drop,
+                            size: 64,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        ShaderMask(
+                          shaderCallback: (bounds) => LinearGradient(
+                            colors: [
+                              Colors.teal.shade600,
+                              Colors.cyan.shade600,
+                              Colors.blue.shade600,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ).createShader(bounds),
+                          child: const Text(
                             "Guardian Login",
                             style: TextStyle(
-                              fontSize: 28,
+                              fontSize: 32,
                               fontWeight: FontWeight.bold,
-                              color: Colors.black87,
-                              letterSpacing: 1.2,
+                              color: Colors.white,
+                              letterSpacing: 1.5,
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 8),
-                          Text(
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.teal.shade50.withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.teal.shade200.withOpacity(0.5),
+                              width: 1,
+                            ),
+                          ),
+                          child: Text(
                             "Protecting Our Water Resources",
                             style: TextStyle(
                               fontSize: 14,
-                              color: Colors.grey.shade600,
+                              color: Colors.teal.shade700,
                               fontStyle: FontStyle.italic,
+                              fontWeight: FontWeight.w500,
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 32),
-
-                          // Username Field
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(15),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.grey.shade200,
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: TextFormField(
-                              controller: usernameController,
-                              decoration: InputDecoration(
-                                labelText: "Username",
-                                hintText: "Enter your username",
-                                prefixIcon: Container(
-                                  margin: const EdgeInsets.all(8),
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: Colors.lime.shade100,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Icon(
-                                    Icons.person_outline,
-                                    color: Colors.lime.shade700,
-                                  ),
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(15),
-                                  borderSide: BorderSide.none,
-                                ),
-                                filled: true,
-                                fillColor: Colors.white,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 20,
-                                ),
+                        ),
+                        const SizedBox(height: 40),
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.teal.shade100.withOpacity(0.3),
+                                blurRadius: 12,
+                                offset: const Offset(0, 6),
                               ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your username';
-                                }
-                                return null;
-                              },
-                            ),
+                              BoxShadow(
+                                color: Colors.white.withOpacity(0.8),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 20),
-
-                          // Password Field
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(15),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.grey.shade200,
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
+                          child: TextFormField(
+                            controller: usernameController,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black87,
                             ),
-                            child: TextFormField(
-                              controller: passwordController,
-                              obscureText: true,
-                              decoration: InputDecoration(
-                                labelText: "Password",
-                                hintText: "Enter your password",
-                                prefixIcon: Container(
-                                  margin: const EdgeInsets.all(8),
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: Colors.lime.shade100,
-                                    borderRadius: BorderRadius.circular(10),
+                            decoration: InputDecoration(
+                              labelText: "Username",
+                              hintText: "Enter your username",
+                              labelStyle: TextStyle(
+                                color: Colors.teal.shade600,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              hintStyle: TextStyle(
+                                color: Colors.grey.shade400,
+                                fontSize: 14,
+                              ),
+                              prefixIcon: Container(
+                                margin: const EdgeInsets.all(10),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.teal.shade100,
+                                      Colors.cyan.shade100,
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
                                   ),
-                                  child: Icon(
-                                    Icons.lock_outline,
-                                    color: Colors.lime.shade700,
-                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.teal.shade200.withOpacity(0.5),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(15),
-                                  borderSide: BorderSide.none,
-                                ),
-                                filled: true,
-                                fillColor: Colors.white,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 20,
+                                child: Icon(
+                                  Icons.person_outline,
+                                  color: Colors.teal.shade700,
+                                  size: 20,
                                 ),
                               ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your password';
-                                }
-                                return null;
-                              },
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: Colors.teal.shade200.withOpacity(0.3),
+                                  width: 1,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: Colors.teal.shade400,
+                                  width: 2,
+                                ),
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 20,
+                              ),
                             ),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Please enter your username';
+                              }
+                              return null;
+                            },
                           ),
-                          const SizedBox(height: 32),
-
-                          // Login Button
-                          Container(
-                            width: double.infinity,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(15),
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.lime.shade400,
-                                  Colors.green.shade400,
-                                ],
+                        ),
+                        const SizedBox(height: 24),
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.teal.shade100.withOpacity(0.3),
+                                blurRadius: 12,
+                                offset: const Offset(0, 6),
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.lime.shade300,
-                                  blurRadius: 15,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
+                              BoxShadow(
+                                color: Colors.white.withOpacity(0.8),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: TextFormField(
+                            controller: passwordController,
+                            obscureText: true,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black87,
                             ),
-                            child: ElevatedButton(
-                              onPressed: _login,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                shadowColor: Colors.transparent,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(15),
+                            decoration: InputDecoration(
+                              labelText: "Password",
+                              hintText: "Enter your password",
+                              labelStyle: TextStyle(
+                                color: Colors.teal.shade600,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              hintStyle: TextStyle(
+                                color: Colors.grey.shade400,
+                                fontSize: 14,
+                              ),
+                              prefixIcon: Container(
+                                margin: const EdgeInsets.all(10),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.teal.shade100,
+                                      Colors.cyan.shade100,
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.teal.shade200.withOpacity(0.5),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.lock_outline,
+                                  color: Colors.teal.shade700,
+                                  size: 20,
                                 ),
                               ),
-                              child: const Text(
-                                "LOGIN",
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: Colors.teal.shade200.withOpacity(0.3),
+                                  width: 1,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: Colors.teal.shade400,
+                                  width: 2,
+                                ),
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 20,
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Please enter your password';
+                              }
+                              return null;
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 40),
+                        Container(
+                          width: double.infinity,
+                          height: 60,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.teal.shade400,
+                                Colors.cyan.shade400,
+                                Colors.blue.shade500,
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.teal.shade300.withOpacity(0.6),
+                                blurRadius: 20,
+                                offset: const Offset(0, 10),
+                              ),
+                              BoxShadow(
+                                color: Colors.cyan.shade200.withOpacity(0.4),
+                                blurRadius: 15,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton(
+                            onPressed: _login,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.login,
                                   color: Colors.white,
-                                  letterSpacing: 1.5,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  "LOGIN",
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    letterSpacing: 2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.teal.shade50.withOpacity(0.5),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: Colors.teal.shade200.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                size: 16,
+                                color: Colors.teal.shade600,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  "Any credentials will work for demo purposes",
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.teal.shade700,
+                                    fontStyle: FontStyle.italic,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  textAlign: TextAlign.center,
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                          const SizedBox(height: 24),
-
-                          // Footer Text
-                          Text(
-                            "Any credentials will work for demo purposes",
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade500,
-                              fontStyle: FontStyle.italic,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -734,7 +888,7 @@ class _LoginScreenState extends State<LoginScreen>
   }
 }
 
-// ---------------- MAIN SCREEN WITH NAVIGATION ----------------
+// ---------------- MAIN SCREEN ----------------
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
@@ -752,23 +906,81 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_currentIndex],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
-        backgroundColor: Colors.lime.shade600,
-        selectedItemColor: Colors.black,
-        unselectedItemColor: Colors.white,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.add_circle),
-            label: 'Report',
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFFE0F7FA),
+              const Color(0xFFB2EBF2),
+              const Color(0xFF80DEEA),
+              const Color(0xFF4DD0E1),
+            ],
+            stops: const [0.0, 0.3, 0.7, 1.0],
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.list),
-            label: 'Reports',
+        ),
+        child: _screens[_currentIndex],
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              Colors.teal.shade600,
+              Colors.cyan.shade600,
+              Colors.blue.shade600,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
           ),
-        ],
+          boxShadow: [
+            BoxShadow(
+              color: Colors.teal.shade300.withOpacity(0.3),
+              blurRadius: 15,
+              offset: const Offset(0, -5),
+            ),
+          ],
+        ),
+        child: BottomNavigationBar(
+          currentIndex: _currentIndex,
+          onTap: (index) => setState(() => _currentIndex = index),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          selectedItemColor: Colors.white,
+          unselectedItemColor: Colors.white.withOpacity(0.7),
+          selectedLabelStyle: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
+          unselectedLabelStyle: const TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 12,
+          ),
+          items: [
+            BottomNavigationBarItem(
+              icon: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: _currentIndex == 0 ? Colors.white.withOpacity(0.2) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.add_circle, size: 24),
+              ),
+              label: 'Report',
+            ),
+            BottomNavigationBarItem(
+              icon: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: _currentIndex == 1 ? Colors.white.withOpacity(0.2) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.list, size: 24),
+              ),
+              label: 'Reports',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -782,50 +994,31 @@ class ReportScreen extends StatefulWidget {
   State<ReportScreen> createState() => _ReportScreenState();
 }
 
-class _ReportScreenState extends State<ReportScreen>
-    with SingleTickerProviderStateMixin {
+class _ReportScreenState extends State<ReportScreen> {
   File? _image;
   final picker = ImagePicker();
   final _formKey = GlobalKey<FormState>();
-
   final TextEditingController coordinatesController = TextEditingController();
   String severity = "Low";
   String? incidentReport;
   bool _isLoading = false;
   String? _currentLocation;
 
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-    _scaleAnimation =
-        CurvedAnimation(parent: _controller, curve: Curves.elasticOut);
-    _controller.forward();
     _getCurrentLocation();
   }
 
   Future<void> _getCurrentLocation() async {
     try {
-      // Check location permission
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          return;
-        }
+        if (permission == LocationPermission.denied) return;
       }
+      if (permission == LocationPermission.deniedForever) return;
 
-      if (permission == LocationPermission.deniedForever) {
-        return;
-      }
-
-      // Get current position
       Position position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
@@ -835,13 +1028,9 @@ class _ReportScreenState extends State<ReportScreen>
         coordinatesController.text = _currentLocation!;
       });
     } catch (e) {
-      // Handle error silently or show a snackbar
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not get location: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Could not get location: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -849,17 +1038,13 @@ class _ReportScreenState extends State<ReportScreen>
 
   Future<void> _pickImage() async {
     try {
-      // Check camera permission
       var status = await Permission.camera.status;
       if (!status.isGranted) {
         status = await Permission.camera.request();
         if (!status.isGranted) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Camera permission is required to take photos'),
-                backgroundColor: Colors.red,
-              ),
+              const SnackBar(content: Text('Camera permission required'), backgroundColor: Colors.red),
             );
           }
           return;
@@ -874,43 +1059,30 @@ class _ReportScreenState extends State<ReportScreen>
       );
 
       if (pickedFile != null) {
-        setState(() {
-          _image = File(pickedFile.path);
-        });
+        setState(() => _image = File(pickedFile.path));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error taking photo: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Error taking photo: $e'), backgroundColor: Colors.red),
         );
       }
     }
   }
 
   Future<void> _generateReport() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
     if (_image == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please take a photo before generating report'),
-          backgroundColor: Colors.orange,
-        ),
+        const SnackBar(content: Text('Please take a photo'), backgroundColor: Colors.orange),
       );
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
-      // Create report
       final report = PollutionReport(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         coordinates: coordinatesController.text,
@@ -919,40 +1091,25 @@ class _ReportScreenState extends State<ReportScreen>
         timestamp: DateTime.now(),
       );
 
-      // Save to local storage
       await _saveReport(report);
 
       setState(() {
-        incidentReport =
-        "📍 Coordinates: ${coordinatesController.text}\n"
-            "⚠️ Severity: $severity\n"
-            "📅 Date: ${report.timestamp.toString().split('.')[0]}\n"
-            "📝 Status: Issue reported successfully!\n"
-            "🆔 Report ID: ${report.id}";
+        incidentReport = "📍 Coordinates: ${coordinatesController.text}\n⚠️ Severity: $severity\n📅 Date: ${report.timestamp.toString().split('.')[0]}\n📝 Status: Issue reported successfully!\n🆔 Report ID: ${report.id}";
       });
 
-      // Show success message
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Report saved successfully!'),
-            backgroundColor: Colors.green,
-          ),
+          const SnackBar(content: Text('Report saved successfully!'), backgroundColor: Colors.green),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error saving report: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Error saving report: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => _isLoading = false);
     }
   }
 
@@ -965,312 +1122,472 @@ class _ReportScreenState extends State<ReportScreen>
 
   @override
   void dispose() {
-    _controller.dispose();
     coordinatesController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ScaleTransition(
-      scale: _scaleAnimation,
-      child: Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.blue.shade50,
-                Colors.green.shade50,
-                Colors.lime.shade100,
-              ],
-            ),
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFFE0F7FA),
+              const Color(0xFFB2EBF2),
+              const Color(0xFF80DEEA),
+              const Color(0xFF4DD0E1),
+            ],
+            stops: const [0.0, 0.3, 0.7, 1.0],
           ),
-          child: SafeArea(
-            child: Column(
-              children: [
-                // Custom App Bar
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.lime.shade400,
-                        Colors.green.shade400,
-                      ],
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 10,
-                        offset: Offset(0, 2),
-                      ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Enhanced Custom App Bar
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.teal.shade400,
+                      Colors.cyan.shade400,
+                      Colors.blue.shade500,
                     ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white24,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.report_problem,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      const Expanded(
-                        child: Text(
-                          "Report Water Pollution",
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white24,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: IconButton(
-                          icon: const Icon(
-                            Icons.my_location,
-                            color: Colors.white,
-                          ),
-                          onPressed: _getCurrentLocation,
-                          tooltip: 'Get Current Location',
-                        ),
-                      ),
-                    ],
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.teal.shade300.withOpacity(0.4),
+                      blurRadius: 15,
+                      offset: const Offset(0, 4),
+                    ),
+                    BoxShadow(
+                      color: Colors.cyan.shade200.withOpacity(0.3),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(20),
+                    bottomRight: Radius.circular(20),
                   ),
                 ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.report_problem,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    const Expanded(
+                      child: Text(
+                        "Report Water Pollution",
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.my_location,
+                          color: Colors.white,
+                        ),
+                        onPressed: _getCurrentLocation,
+                        tooltip: 'Get Current Location',
+                        iconSize: 24,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
-                // Main Content
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20.0),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Image Section
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 15,
-                                  offset: Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: Card(
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
+              // Main Content
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Image Section
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Colors.black12,
+                                blurRadius: 15,
+                                offset: Offset(0, 5),
                               ),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Colors.white,
-                                      Colors.grey.shade50,
+                            ],
+                          ),
+                          child: Card(
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Colors.white,
+                                    Colors.grey.shade50,
+                                  ],
+                                ),
+                              ),
+                              padding: const EdgeInsets.all(20.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              Colors.teal.shade100,
+                                              Colors.cyan.shade100,
+                                            ],
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                          ),
+                                          borderRadius: BorderRadius.circular(14),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.teal.shade200.withOpacity(0.5),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Icon(
+                                          Icons.camera_alt,
+                                          color: Colors.teal.shade700,
+                                          size: 24,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 16),
+                                      const Text(
+                                        'Photo Evidence',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
                                     ],
                                   ),
-                                ),
-                                padding: const EdgeInsets.all(20.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
+                                  const SizedBox(height: 16),
+                                  _image == null
+                                      ? Container(
+                                    height: 220,
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Colors.grey.shade50,
+                                          Colors.grey.shade100,
+                                          Colors.grey.shade200,
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: Colors.teal.shade200.withOpacity(0.5),
+                                        width: 2,
+                                        style: BorderStyle.solid,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.teal.shade100.withOpacity(0.3),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
                                         Container(
-                                          padding: const EdgeInsets.all(8),
+                                          padding: const EdgeInsets.all(20),
                                           decoration: BoxDecoration(
-                                            color: Colors.lime.shade100,
-                                            borderRadius: BorderRadius.circular(10),
+                                            gradient: LinearGradient(
+                                              colors: [
+                                                Colors.teal.shade100,
+                                                Colors.cyan.shade100,
+                                              ],
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                            ),
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.teal.shade200.withOpacity(0.5),
+                                                blurRadius: 10,
+                                                offset: const Offset(0, 4),
+                                              ),
+                                            ],
                                           ),
                                           child: Icon(
                                             Icons.camera_alt,
-                                            color: Colors.lime.shade700,
-                                            size: 20,
+                                            size: 48,
+                                            color: Colors.teal.shade700,
                                           ),
                                         ),
-                                        const SizedBox(width: 12),
-                                        const Text(
-                                          'Photo Evidence',
+                                        const SizedBox(height: 16),
+                                        Text(
+                                          "No image selected",
                                           style: TextStyle(
                                             fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black87,
+                                            color: Colors.grey.shade700,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          "Tap the button below to take a photo",
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: Colors.grey.shade500,
+                                            fontWeight: FontWeight.w400,
                                           ),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 16),
-                                    _image == null
-                                        ? Container(
+                                  )
+                                      : ClipRRect(
+                                    borderRadius: BorderRadius.circular(15),
+                                    child: Image.file(
+                                      _image!,
                                       height: 200,
                                       width: double.infinity,
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            Colors.grey.shade100,
-                                            Colors.grey.shade200,
-                                          ],
-                                        ),
-                                        borderRadius: BorderRadius.circular(15),
-                                        border: Border.all(
-                                          color: Colors.grey.shade300,
-                                          width: 2,
-                                          style: BorderStyle.solid,
-                                        ),
-                                      ),
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(16),
-                                            decoration: BoxDecoration(
-                                              color: Colors.lime.shade100,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: Icon(
-                                              Icons.camera_alt,
-                                              size: 40,
-                                              color: Colors.lime.shade700,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            "No image selected",
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              color: Colors.grey.shade600,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            "Tap the button below to take a photo",
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.grey.shade500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                        : ClipRRect(
-                                      borderRadius: BorderRadius.circular(15),
-                                      child: Image.file(
-                                        _image!,
-                                        height: 200,
-                                        width: double.infinity,
-                                        fit: BoxFit.cover,
-                                      ),
+                                      fit: BoxFit.cover,
                                     ),
-                                    const SizedBox(height: 16),
-                                    Container(
-                                      width: double.infinity,
-                                      height: 50,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(15),
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            Colors.lime.shade400,
-                                            Colors.green.shade400,
-                                          ],
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.lime.shade300,
-                                            blurRadius: 10,
-                                            offset: const Offset(0, 5),
-                                          ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  Container(
+                                    width: double.infinity,
+                                    height: 56,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(18),
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Colors.teal.shade400,
+                                          Colors.cyan.shade400,
+                                          Colors.blue.shade500,
                                         ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
                                       ),
-                                      child: ElevatedButton.icon(
-                                        onPressed: _pickImage,
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.transparent,
-                                          shadowColor: Colors.transparent,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(15),
-                                          ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.teal.shade300.withOpacity(0.6),
+                                          blurRadius: 15,
+                                          offset: const Offset(0, 8),
                                         ),
-                                        icon: const Icon(
-                                          Icons.camera_alt,
+                                        BoxShadow(
+                                          color: Colors.cyan.shade200.withOpacity(0.4),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ElevatedButton.icon(
+                                      onPressed: _pickImage,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.transparent,
+                                        shadowColor: Colors.transparent,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(18),
+                                        ),
+                                        elevation: 0,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.camera_alt,
+                                        color: Colors.white,
+                                        size: 20,
+                                      ),
+                                      label: const Text(
+                                        "Take Picture",
+                                        style: TextStyle(
                                           color: Colors.white,
-                                        ),
-                                        label: const Text(
-                                          "Take Picture",
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 16,
-                                          ),
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                          letterSpacing: 0.5,
                                         ),
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          const SizedBox(height: 24),
+                        ),
+                        const SizedBox(height: 24),
 
-                          // Coordinates Section
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 15,
-                                  offset: Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: Card(
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
+                        // Coordinates Section
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Colors.black12,
+                                blurRadius: 15,
+                                offset: Offset(0, 5),
                               ),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Colors.white,
-                                      Colors.grey.shade50,
+                            ],
+                          ),
+                          child: Card(
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Colors.white,
+                                    Colors.grey.shade50,
+                                  ],
+                                ),
+                              ),
+                              padding: const EdgeInsets.all(20.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              Colors.blue.shade100,
+                                              Colors.cyan.shade100,
+                                            ],
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                          ),
+                                          borderRadius: BorderRadius.circular(14),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.blue.shade200.withOpacity(0.5),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Icon(
+                                          Icons.location_on,
+                                          color: Colors.blue.shade700,
+                                          size: 24,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 16),
+                                      const Text(
+                                        'Location Details',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
                                     ],
                                   ),
-                                ),
-                                padding: const EdgeInsets.all(20.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(8),
+                                  const SizedBox(height: 16),
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(16),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.blue.shade100.withOpacity(0.3),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                        BoxShadow(
+                                          color: Colors.white.withOpacity(0.8),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: TextFormField(
+                                      controller: coordinatesController,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.black87,
+                                      ),
+                                      decoration: InputDecoration(
+                                        labelText: "Enter Coordinates",
+                                        hintText: "e.g. -26.2041, 28.0473",
+                                        labelStyle: TextStyle(
+                                          color: Colors.blue.shade600,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        hintStyle: TextStyle(
+                                          color: Colors.grey.shade400,
+                                          fontSize: 14,
+                                        ),
+                                        prefixIcon: Container(
+                                          margin: const EdgeInsets.all(10),
+                                          padding: const EdgeInsets.all(10),
                                           decoration: BoxDecoration(
-                                            color: Colors.blue.shade100,
-                                            borderRadius: BorderRadius.circular(10),
+                                            gradient: LinearGradient(
+                                              colors: [
+                                                Colors.blue.shade100,
+                                                Colors.cyan.shade100,
+                                              ],
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                            ),
+                                            borderRadius: BorderRadius.circular(12),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.blue.shade200.withOpacity(0.5),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ],
                                           ),
                                           child: Icon(
                                             Icons.location_on,
@@ -1278,229 +1595,476 @@ class _ReportScreenState extends State<ReportScreen>
                                             size: 20,
                                           ),
                                         ),
-                                        const SizedBox(width: 12),
-                                        const Text(
-                                          'Location Details',
-                                          style: TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black87,
-                                          ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(16),
+                                          borderSide: BorderSide.none,
                                         ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(15),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.grey.shade200,
-                                            blurRadius: 10,
-                                            offset: const Offset(0, 5),
-                                          ),
-                                        ],
-                                      ),
-                                      child: TextFormField(
-                                        controller: coordinatesController,
-                                        decoration: InputDecoration(
-                                          labelText: "Enter Coordinates",
-                                          hintText: "e.g. -26.2041, 28.0473",
-                                          prefixIcon: Container(
-                                            margin: const EdgeInsets.all(8),
-                                            padding: const EdgeInsets.all(8),
-                                            decoration: BoxDecoration(
-                                              color: Colors.blue.shade100,
-                                              borderRadius: BorderRadius.circular(10),
-                                            ),
-                                            child: Icon(
-                                              Icons.location_on,
-                                              color: Colors.blue.shade700,
-                                            ),
-                                          ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(15),
-                                            borderSide: BorderSide.none,
-                                          ),
-                                          filled: true,
-                                          fillColor: Colors.white,
-                                          contentPadding: const EdgeInsets.symmetric(
-                                            horizontal: 20,
-                                            vertical: 20,
-                                          ),
-                                        ),
-                                        validator: (value) {
-                                          if (value == null || value.isEmpty) {
-                                            return 'Please enter coordinates';
-                                          }
-                                          // Basic coordinate validation
-                                          final coords = value.split(',');
-                                          if (coords.length != 2) {
-                                            return 'Please enter valid coordinates (lat, lng)';
-                                          }
-                                          return null;
-                                        },
-                                      ),
-                                    ),
-                                    if (_currentLocation != null)
-                                      Container(
-                                        margin: const EdgeInsets.only(top: 12),
-                                        padding: const EdgeInsets.all(12),
-                                        decoration: BoxDecoration(
-                                          color: Colors.green.shade50,
-                                          borderRadius: BorderRadius.circular(10),
-                                          border: Border.all(
-                                            color: Colors.green.shade200,
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(16),
+                                          borderSide: BorderSide(
+                                            color: Colors.blue.shade200.withOpacity(0.3),
                                             width: 1,
                                           ),
                                         ),
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              Icons.check_circle,
-                                              color: Colors.green.shade700,
-                                              size: 16,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              'Current location detected',
-                                              style: TextStyle(
-                                                color: Colors.green.shade700,
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                          ],
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(16),
+                                          borderSide: BorderSide(
+                                            color: Colors.blue.shade400,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        contentPadding: const EdgeInsets.symmetric(
+                                          horizontal: 20,
+                                          vertical: 20,
                                         ),
                                       ),
-                                  ],
-                                ),
+                                      validator: (value) {
+                                        if (value == null || value.isEmpty) {
+                                          return 'Please enter coordinates';
+                                        }
+                                        // Basic coordinate validation
+                                        final coords = value.split(',');
+                                        if (coords.length != 2) {
+                                          return 'Please enter valid coordinates (lat, lng)';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                  ),
+                                  if (_currentLocation != null)
+                                    Container(
+                                      margin: const EdgeInsets.only(top: 12),
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.green.shade50,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: Colors.green.shade200,
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.check_circle,
+                                            color: Colors.green.shade700,
+                                            size: 16,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'Current location detected',
+                                            style: TextStyle(
+                                              color: Colors.green.shade700,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                           ),
-                          const SizedBox(height: 24),
+                        ),
+                        const SizedBox(height: 24),
 
-                          // Severity Section
+                        // Severity Section
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Colors.black12,
+                                blurRadius: 15,
+                                offset: Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: Card(
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Colors.white,
+                                    Colors.grey.shade50,
+                                  ],
+                                ),
+                              ),
+                              padding: const EdgeInsets.all(20.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              Colors.orange.shade100,
+                                              Colors.amber.shade100,
+                                            ],
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                          ),
+                                          borderRadius: BorderRadius.circular(14),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.orange.shade200.withOpacity(0.5),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Icon(
+                                          Icons.assessment,
+                                          color: Colors.orange.shade700,
+                                          size: 24,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 16),
+                                      const Text(
+                                        'Severity Assessment',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(16),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.orange.shade100.withOpacity(0.3),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                        BoxShadow(
+                                          color: Colors.white.withOpacity(0.8),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: DropdownButtonFormField<String>(
+                                      value: severity,
+                                      items: const [
+                                        DropdownMenuItem(
+                                          value: "Low",
+                                          child: Row(
+                                            children: [
+                                              Icon(Icons.info, color: Colors.green, size: 20),
+                                              SizedBox(width: 12),
+                                              Text(
+                                                "Low",
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: "Medium",
+                                          child: Row(
+                                            children: [
+                                              Icon(Icons.warning, color: Colors.orange, size: 20),
+                                              SizedBox(width: 12),
+                                              Text(
+                                                "Medium",
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: "High",
+                                          child: Row(
+                                            children: [
+                                              Icon(Icons.dangerous, color: Colors.red, size: 20),
+                                              SizedBox(width: 12),
+                                              Text(
+                                                "High",
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (val) {
+                                        setState(() {
+                                          severity = val!;
+                                        });
+                                      },
+                                      decoration: InputDecoration(
+                                        labelText: "Severity Level",
+                                        labelStyle: TextStyle(
+                                          color: Colors.orange.shade600,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(16),
+                                          borderSide: BorderSide.none,
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(16),
+                                          borderSide: BorderSide(
+                                            color: Colors.orange.shade200.withOpacity(0.3),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(16),
+                                          borderSide: BorderSide(
+                                            color: Colors.orange.shade400,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        contentPadding: const EdgeInsets.symmetric(
+                                          horizontal: 20,
+                                          vertical: 20,
+                                        ),
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.black87,
+                                      ),
+                                      dropdownColor: Colors.white,
+                                      icon: Icon(
+                                        Icons.arrow_drop_down,
+                                        color: Colors.orange.shade600,
+                                        size: 24,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+
+                        // Submit Button
+                        Container(
+                          width: double.infinity,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(24),
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.teal.shade400,
+                                Colors.cyan.shade400,
+                                Colors.blue.shade500,
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.teal.shade300.withOpacity(0.6),
+                                blurRadius: 25,
+                                offset: const Offset(0, 12),
+                              ),
+                              BoxShadow(
+                                color: Colors.cyan.shade200.withOpacity(0.4),
+                                blurRadius: 15,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton(
+                            onPressed: _isLoading ? null : _generateReport,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: _isLoading
+                                ? Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 28,
+                                  height: 28,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 3,
+                                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                const Text(
+                                  "Generating Report...",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ],
+                            )
+                                : Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.report,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 12),
+                                const Text(
+                                  "GENERATE INCIDENT REPORT",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Report Display
+                        if (incidentReport != null)
                           Container(
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: const [
+                              borderRadius: BorderRadius.circular(24),
+                              boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 15,
-                                  offset: Offset(0, 5),
+                                  color: Colors.teal.shade100.withOpacity(0.4),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 8),
+                                ),
+                                BoxShadow(
+                                  color: Colors.cyan.shade100.withOpacity(0.3),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
                                 ),
                               ],
                             ),
                             child: Card(
                               elevation: 0,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(24),
                               ),
                               child: Container(
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(24),
                                   gradient: LinearGradient(
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                     colors: [
-                                      Colors.white,
-                                      Colors.grey.shade50,
+                                      Colors.teal.shade50,
+                                      Colors.cyan.shade50,
+                                      Colors.blue.shade50,
                                     ],
+                                    stops: const [0.0, 0.5, 1.0],
+                                  ),
+                                  border: Border.all(
+                                    color: Colors.teal.shade200.withOpacity(0.3),
+                                    width: 1,
                                   ),
                                 ),
-                                padding: const EdgeInsets.all(20.0),
+                                padding: const EdgeInsets.all(24.0),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
                                       children: [
                                         Container(
-                                          padding: const EdgeInsets.all(8),
+                                          padding: const EdgeInsets.all(12),
                                           decoration: BoxDecoration(
-                                            color: Colors.orange.shade100,
-                                            borderRadius: BorderRadius.circular(10),
+                                            gradient: LinearGradient(
+                                              colors: [
+                                                Colors.teal.shade200,
+                                                Colors.cyan.shade200,
+                                              ],
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                            ),
+                                            borderRadius: BorderRadius.circular(14),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.teal.shade300.withOpacity(0.5),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ],
                                           ),
                                           child: Icon(
-                                            Icons.assessment,
-                                            color: Colors.orange.shade700,
-                                            size: 20,
+                                            Icons.description,
+                                            color: Colors.teal.shade800,
+                                            size: 24,
                                           ),
                                         ),
-                                        const SizedBox(width: 12),
+                                        const SizedBox(width: 16),
                                         const Text(
-                                          'Severity Assessment',
+                                          'Generated Report',
                                           style: TextStyle(
-                                            fontSize: 18,
+                                            fontSize: 20,
                                             fontWeight: FontWeight.bold,
                                             color: Colors.black87,
+                                            letterSpacing: 0.5,
                                           ),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 16),
+                                    const SizedBox(height: 20),
                                     Container(
+                                      padding: const EdgeInsets.all(20),
                                       decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(15),
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(
+                                          color: Colors.teal.shade200.withOpacity(0.5),
+                                          width: 1,
+                                        ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.grey.shade200,
-                                            blurRadius: 10,
-                                            offset: const Offset(0, 5),
+                                            color: Colors.teal.shade100.withOpacity(0.3),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 2),
                                           ),
                                         ],
                                       ),
-                                      child: DropdownButtonFormField<String>(
-                                        initialValue: severity,
-                                        items: const [
-                                          DropdownMenuItem(
-                                            value: "Low",
-                                            child: Row(
-                                              children: [
-                                                Icon(Icons.info, color: Colors.green),
-                                                SizedBox(width: 8),
-                                                Text("Low"),
-                                              ],
-                                            ),
-                                          ),
-                                          DropdownMenuItem(
-                                            value: "Medium",
-                                            child: Row(
-                                              children: [
-                                                Icon(Icons.warning, color: Colors.orange),
-                                                SizedBox(width: 8),
-                                                Text("Medium"),
-                                              ],
-                                            ),
-                                          ),
-                                          DropdownMenuItem(
-                                            value: "High",
-                                            child: Row(
-                                              children: [
-                                                Icon(Icons.dangerous, color: Colors.red),
-                                                SizedBox(width: 8),
-                                                Text("High"),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                        onChanged: (val) {
-                                          setState(() {
-                                            severity = val!;
-                                          });
-                                        },
-                                        decoration: InputDecoration(
-                                          labelText: "Severity Level",
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(15),
-                                            borderSide: BorderSide.none,
-                                          ),
-                                          filled: true,
-                                          fillColor: Colors.white,
-                                          contentPadding: const EdgeInsets.symmetric(
-                                            horizontal: 20,
-                                            vertical: 20,
-                                          ),
+                                      child: Text(
+                                        incidentReport!,
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          height: 1.6,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.black87,
                                         ),
                                       ),
                                     ),
@@ -1509,163 +2073,12 @@ class _ReportScreenState extends State<ReportScreen>
                               ),
                             ),
                           ),
-                          const SizedBox(height: 32),
-
-                          // Submit Button
-                          Container(
-                            width: double.infinity,
-                            height: 60,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.lime.shade400,
-                                  Colors.green.shade400,
-                                ],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.lime.shade300,
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 10),
-                                ),
-                              ],
-                            ),
-                            child: ElevatedButton(
-                              onPressed: _isLoading ? null : _generateReport,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                shadowColor: Colors.transparent,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                              ),
-                              child: _isLoading
-                                  ? const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 3,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                    ),
-                                  ),
-                                  SizedBox(width: 16),
-                                  Text(
-                                    "Generating Report...",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              )
-                                  : const Text(
-                                "GENERATE INCIDENT REPORT",
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-
-                          // Report Display
-                          if (incidentReport != null)
-                            Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Colors.black12,
-                                    blurRadius: 15,
-                                    offset: Offset(0, 5),
-                                  ),
-                                ],
-                              ),
-                              child: Card(
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(20),
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        Colors.lime.shade50,
-                                        Colors.green.shade50,
-                                      ],
-                                    ),
-                                  ),
-                                  padding: const EdgeInsets.all(20.0),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(8),
-                                            decoration: BoxDecoration(
-                                              color: Colors.lime.shade200,
-                                              borderRadius: BorderRadius.circular(10),
-                                            ),
-                                            child: Icon(
-                                              Icons.description,
-                                              color: Colors.lime.shade800,
-                                              size: 20,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          const Text(
-                                            'Generated Report',
-                                            style: TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.black87,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Container(
-                                        padding: const EdgeInsets.all(16),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(15),
-                                          border: Border.all(
-                                            color: Colors.lime.shade200,
-                                            width: 1,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          incidentReport!,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            height: 1.5,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1708,15 +2121,10 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading reports: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Error loading reports: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -1728,10 +2136,7 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
         final matchesSearch = _searchQuery.isEmpty ||
             report.coordinates.toLowerCase().contains(_searchQuery.toLowerCase()) ||
             report.id.toLowerCase().contains(_searchQuery.toLowerCase());
-
-        final matchesSeverity = _selectedSeverity == 'All' ||
-            report.severity == _selectedSeverity;
-
+        final matchesSeverity = _selectedSeverity == 'All' || report.severity == _selectedSeverity;
         return matchesSearch && matchesSeverity;
       }).toList();
     });
@@ -1758,32 +2163,20 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
         buffer.writeln();
       }
 
-      // In a real app, you would save this to a file
-      // For now, we'll show it in a dialog
       if (mounted) {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Export Data'),
-            content: SingleChildScrollView(
-              child: Text(buffer.toString()),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Close'),
-              ),
-            ],
+            content: SingleChildScrollView(child: Text(buffer.toString())),
+            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
           ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error exporting reports: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Error exporting reports: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -1793,157 +2186,479 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("All Reports"),
-        backgroundColor: Colors.lime.shade600,
+        title: const Text(
+          "All Reports",
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Colors.teal.shade400,
+                Colors.cyan.shade400,
+                Colors.blue.shade500,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.teal.shade300.withOpacity(0.4),
+                blurRadius: 15,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.file_download),
-            onPressed: _exportReports,
-            tooltip: 'Export Reports',
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.3),
+                width: 1,
+              ),
+            ),
+            child: IconButton(
+              icon: const Icon(
+                Icons.file_download,
+                color: Colors.white,
+                size: 20,
+              ),
+              onPressed: _exportReports,
+              tooltip: 'Export Reports',
+            ),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Search and Filter Section
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              children: [
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Search reports...',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (value) {
-                    setState(() {
-                      _searchQuery = value;
-                    });
-                    _filterReports();
-                  },
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const Text('Filter by severity: '),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: DropdownButton<String>(
-                        value: _selectedSeverity,
-                        items: ['All', 'Low', 'Medium', 'High']
-                            .map((severity) => DropdownMenuItem(
-                          value: severity,
-                          child: Text(severity),
-                        ))
-                            .toList(),
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedSeverity = value!;
-                          });
-                          _filterReports();
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFFE0F7FA),
+              const Color(0xFFB2EBF2),
+              const Color(0xFF80DEEA),
+              const Color(0xFF4DD0E1),
+            ],
+            stops: const [0.0, 0.3, 0.7, 1.0],
           ),
-
-          // Reports List
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _filteredReports.isEmpty
-                ? const Center(
+        ),
+        child: Column(
+          children: [
+            // Search and Filter Section
+            Padding(
+              padding: const EdgeInsets.all(16.0),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.inbox, size: 64, color: Colors.grey),
-                  SizedBox(height: 16),
-                  Text(
-                    'No reports found',
-                    style: TextStyle(fontSize: 18, color: Colors.grey),
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.teal.shade100.withOpacity(0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
+                        ),
+                        BoxShadow(
+                          color: Colors.white.withOpacity(0.8),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: TextField(
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.black87,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Search reports...',
+                        labelStyle: TextStyle(
+                          color: Colors.teal.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        hintStyle: TextStyle(
+                          color: Colors.grey.shade400,
+                          fontSize: 14,
+                        ),
+                        prefixIcon: Container(
+                          margin: const EdgeInsets.all(10),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.teal.shade100,
+                                Colors.cyan.shade100,
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.teal.shade200.withOpacity(0.5),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.search,
+                            color: Colors.teal.shade700,
+                            size: 20,
+                          ),
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(
+                            color: Colors.teal.shade200.withOpacity(0.3),
+                            width: 1,
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(
+                            color: Colors.teal.shade400,
+                            width: 2,
+                          ),
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 20,
+                        ),
+                      ),
+                      onChanged: (value) {
+                        setState(() => _searchQuery = value);
+                        _filterReports();
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.9),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.teal.shade200.withOpacity(0.3),
+                        width: 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.teal.shade100.withOpacity(0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
+                        ),
+                        BoxShadow(
+                          color: Colors.white.withOpacity(0.8),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.orange.shade100,
+                                Colors.amber.shade100,
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.orange.shade200.withOpacity(0.5),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.filter_list,
+                            color: Colors.orange.shade700,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'Filter by severity:',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.orange.shade200.withOpacity(0.3),
+                                width: 1,
+                              ),
+                            ),
+                            child: DropdownButton<String>(
+                              value: _selectedSeverity,
+                              isExpanded: true,
+                              underline: const SizedBox(),
+                              items: ['All', 'Low', 'Medium', 'High']
+                                  .map((severity) => DropdownMenuItem(
+                                value: severity,
+                                child: Text(
+                                  severity,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ))
+                                  .toList(),
+                              onChanged: (value) {
+                                setState(() => _selectedSeverity = value!);
+                                _filterReports();
+                              },
+                              icon: Icon(
+                                Icons.arrow_drop_down,
+                                color: Colors.orange.shade600,
+                                size: 24,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-            )
-                : ListView.builder(
-              itemCount: _filteredReports.length,
-              itemBuilder: (context, index) {
-                final report = _filteredReports[index];
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: _getSeverityColor(report.severity),
-                      child: Icon(
-                        _getSeverityIcon(report.severity),
-                        color: Colors.white,
-                      ),
-                    ),
-                    title: Text('Report ${report.id}'),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('📍 ${report.coordinates}'),
-                        Text('📅 ${_formatDate(report.timestamp)}'),
-                      ],
-                    ),
-                    trailing: Text(
-                      report.severity,
-                      style: TextStyle(
-                        color: _getSeverityColor(report.severity),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ReportDetailScreen(
-                            report: report,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
             ),
-          ),
-        ],
+
+            // Reports List
+            Expanded(
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _filteredReports.isEmpty
+                  ? const Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.inbox, size: 64, color: Colors.grey),
+                    SizedBox(height: 16),
+                    Text(
+                      'No reports found',
+                      style: TextStyle(fontSize: 18, color: Colors.grey),
+                    ),
+                  ],
+                ),
+              )
+                  : ListView.builder(
+               itemCount: _filteredReports.length,
+               itemBuilder: (context, index) {
+                 final report = _filteredReports[index];
+                 return Container(
+                   margin: const EdgeInsets.symmetric(
+                     horizontal: 16,
+                     vertical: 6,
+                   ),
+                   decoration: BoxDecoration(
+                     borderRadius: BorderRadius.circular(16),
+                     boxShadow: [
+                       BoxShadow(
+                         color: _getSeverityColor(report.severity).withOpacity(0.2),
+                         blurRadius: 12,
+                         offset: const Offset(0, 4),
+                       ),
+                       BoxShadow(
+                         color: Colors.white.withOpacity(0.8),
+                         blurRadius: 8,
+                         offset: const Offset(0, 2),
+                       ),
+                     ],
+                   ),
+                   child: Card(
+                     elevation: 0,
+                     shape: RoundedRectangleBorder(
+                       borderRadius: BorderRadius.circular(16),
+                     ),
+                     child: Container(
+                       decoration: BoxDecoration(
+                         borderRadius: BorderRadius.circular(16),
+                         gradient: LinearGradient(
+                           begin: Alignment.topLeft,
+                           end: Alignment.bottomRight,
+                           colors: [
+                             Colors.white,
+                             Colors.grey.shade50,
+                           ],
+                         ),
+                         border: Border.all(
+                           color: _getSeverityColor(report.severity).withOpacity(0.3),
+                           width: 1,
+                         ),
+                       ),
+                       child: ListTile(
+                         contentPadding: const EdgeInsets.all(16),
+                         leading: Container(
+                           width: 50,
+                           height: 50,
+                           decoration: BoxDecoration(
+                             gradient: LinearGradient(
+                               colors: [
+                                 _getSeverityColor(report.severity),
+                                 _getSeverityColor(report.severity).withOpacity(0.7),
+                               ],
+                               begin: Alignment.topLeft,
+                               end: Alignment.bottomRight,
+                             ),
+                             shape: BoxShape.circle,
+                             boxShadow: [
+                               BoxShadow(
+                                 color: _getSeverityColor(report.severity).withOpacity(0.4),
+                                 blurRadius: 8,
+                                 offset: const Offset(0, 2),
+                               ),
+                             ],
+                           ),
+                           child: Icon(
+                             _getSeverityIcon(report.severity),
+                             color: Colors.white,
+                             size: 24,
+                           ),
+                         ),
+                         title: Text(
+                           'Report ${report.id}',
+                           style: const TextStyle(
+                             fontSize: 18,
+                             fontWeight: FontWeight.bold,
+                             color: Colors.black87,
+                           ),
+                         ),
+                         subtitle: Column(
+                           crossAxisAlignment: CrossAxisAlignment.start,
+                           children: [
+                             const SizedBox(height: 8),
+                             Row(
+                               children: [
+                                 Icon(
+                                   Icons.location_on,
+                                   size: 16,
+                                   color: Colors.blue.shade600,
+                                 ),
+                                 const SizedBox(width: 4),
+                                 Expanded(
+                                   child: Text(
+                                     report.coordinates,
+                                     style: TextStyle(
+                                       color: Colors.grey.shade700,
+                                       fontSize: 14,
+                                       fontWeight: FontWeight.w500,
+                                     ),
+                                   ),
+                                 ),
+                               ],
+                             ),
+                             const SizedBox(height: 4),
+                             Row(
+                               children: [
+                                 Icon(
+                                   Icons.calendar_today,
+                                   size: 16,
+                                   color: Colors.teal.shade600,
+                                 ),
+                                 const SizedBox(width: 4),
+                                 Text(
+                                   _formatDate(report.timestamp),
+                                   style: TextStyle(
+                                     color: Colors.grey.shade600,
+                                     fontSize: 14,
+                                   ),
+                                 ),
+                               ],
+                             ),
+                           ],
+                         ),
+                         trailing: Container(
+                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                           decoration: BoxDecoration(
+                             color: _getSeverityColor(report.severity).withOpacity(0.1),
+                             borderRadius: BorderRadius.circular(20),
+                             border: Border.all(
+                               color: _getSeverityColor(report.severity).withOpacity(0.3),
+                               width: 1,
+                             ),
+                           ),
+                           child: Text(
+                             report.severity,
+                             style: TextStyle(
+                               color: _getSeverityColor(report.severity),
+                               fontWeight: FontWeight.bold,
+                               fontSize: 12,
+                             ),
+                           ),
+                         ),
+                         onTap: () {
+                           Navigator.push(
+                             context,
+                             MaterialPageRoute(
+                               builder: (context) => ReportDetailScreen(
+                                 report: report,
+                               ),
+                             ),
+                           );
+                         },
+                       ),
+                     ),
+                   ),
+                 );
+               },
+             ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Color _getSeverityColor(String severity) {
     switch (severity) {
-      case 'Low':
-        return Colors.green;
-      case 'Medium':
-        return Colors.orange;
-      case 'High':
-        return Colors.red;
-      default:
-        return Colors.grey;
+      case 'Low': return Colors.green;
+      case 'Medium': return Colors.orange;
+      case 'High': return Colors.red;
+      default: return Colors.grey;
     }
   }
 
   IconData _getSeverityIcon(String severity) {
     switch (severity) {
-      case 'Low':
-        return Icons.info;
-      case 'Medium':
-        return Icons.warning;
-      case 'High':
-        return Icons.dangerous;
-      default:
-        return Icons.help;
+      case 'Low': return Icons.info;
+      case 'Medium': return Icons.warning;
+      case 'High': return Icons.dangerous;
+      default: return Icons.help;
     }
   }
 
@@ -1961,16 +2676,12 @@ class ReportDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Report ${report.id}'),
-        backgroundColor: Colors.lime.shade600,
-      ),
+      appBar: AppBar(title: Text('Report ${report.id}')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image Section
             if (File(report.imagePath).existsSync())
               Card(
                 child: Padding(
@@ -1978,43 +2689,24 @@ class ReportDetailScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Photo Evidence',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      const Text('Photo Evidence', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 10),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: Image.file(
-                          File(report.imagePath),
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        ),
+                        child: Image.file(File(report.imagePath), width: double.infinity, fit: BoxFit.cover),
                       ),
                     ],
                   ),
                 ),
               ),
-
             const SizedBox(height: 16),
-
-            // Report Details
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Report Details',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    const Text('Report Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 16),
                     _buildDetailRow('Report ID', report.id),
                     _buildDetailRow('Coordinates', report.coordinates),
@@ -2038,26 +2730,13 @@ class ReportDetailScreen extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 100,
-            child: Text(
-              '$label:',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-          Expanded(
-            child: Text(value),
-          ),
+          SizedBox(width: 100, child: Text('$label:', style: const TextStyle(fontWeight: FontWeight.bold))),
+          Expanded(child: Text(value)),
         ],
       ),
     );
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year}';
-  }
-
-  String _formatTime(DateTime date) {
-    return '${date.hour}:${date.minute.toString().padLeft(2, '0')}';
-  }
+  String _formatDate(DateTime date) => '${date.day}/${date.month}/${date.year}';
+  String _formatTime(DateTime date) => '${date.hour}:${date.minute.toString().padLeft(2, '0')}';
 }
