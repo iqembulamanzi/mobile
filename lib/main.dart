@@ -2,10 +2,18 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:developer' as developer;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'services/auth_service.dart';
+import 'services/api_service.dart';
+import 'models/incident.dart';
+import 'models/user.dart';
+import 'screens/manager_dashboard_screen.dart';
+import 'screens/citizen_dashboard_screen.dart';
+import 'screens/team_leader_dashboard_screen.dart';
 
 void main() {
   runApp(const WaterPollutionApp());
@@ -37,7 +45,7 @@ class WaterPollutionApp extends StatelessWidget {
         ),
         cardTheme: CardThemeData(
           elevation: 8,
-          shadowColor: Colors.teal.shade300.withOpacity(0.3),
+          shadowColor: Colors.teal.shade300.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -45,7 +53,7 @@ class WaterPollutionApp extends StatelessWidget {
         textTheme: TextTheme(
           headlineLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.teal.shade300),
           headlineMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: Colors.teal.shade400),
-          bodyLarge: TextStyle(fontSize: 16, color: Colors.white),
+          bodyLarge: const TextStyle(fontSize: 16, color: Colors.white),
           bodyMedium: TextStyle(fontSize: 14, color: Colors.teal.shade200),
         ),
         inputDecorationTheme: InputDecorationTheme(
@@ -54,7 +62,7 @@ class WaterPollutionApp extends StatelessWidget {
             borderSide: BorderSide.none,
           ),
           filled: true,
-          fillColor: Colors.teal.shade900.withOpacity(0.3),
+          fillColor: Colors.teal.shade900.withValues(alpha: 0.3),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         ),
         appBarTheme: AppBarTheme(
@@ -403,10 +411,10 @@ class SewageWaterPainter extends CustomPainter {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
-        Colors.teal.shade900.withOpacity(0.8),
-        Colors.teal.shade800.withOpacity(0.6),
-        Colors.teal.shade700.withOpacity(0.4),
-        Colors.teal.shade600.withOpacity(0.2),
+        Colors.teal.shade900.withValues(alpha: 0.8),
+        Colors.teal.shade800.withValues(alpha: 0.6),
+        Colors.teal.shade700.withValues(alpha: 0.4),
+        Colors.teal.shade600.withValues(alpha: 0.2),
       ],
     );
 
@@ -415,7 +423,7 @@ class SewageWaterPainter extends CustomPainter {
 
     // Add some bubbles/particles
     final bubblePaint = Paint()
-      ..color = Colors.teal.shade300.withOpacity(0.3)
+      ..color = Colors.teal.shade300.withValues(alpha: 0.3)
       ..style = PaintingStyle.fill;
 
     for (int i = 0; i < 20; i++) {
@@ -441,13 +449,89 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  final AuthService _authService = AuthService();
+  bool _isLoading = false;
 
-  void _login() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const MainScreen()),
+  Future<void> _login() async {
+    developer.log('Login attempt started', name: 'LoginScreen');
+    developer.log('Username: ${usernameController.text.trim()}', name: 'LoginScreen');
+
+    if (!_formKey.currentState!.validate()) {
+      developer.log('Form validation failed', name: 'LoginScreen');
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    developer.log('Login loading state set to true', name: 'LoginScreen');
+
+    try {
+      developer.log('Calling auth service login', name: 'LoginScreen');
+      final response = await _authService.login(
+        usernameController.text.trim(),
+        passwordController.text,
       );
+
+      developer.log('Auth service response: $response', name: 'LoginScreen');
+
+      if (response['success'] == true) {
+        developer.log('Login successful, checking user role for navigation', name: 'LoginScreen');
+
+        // Get user data to determine role
+        final userData = response['user'];
+        final userRole = userData['role'] ?? 'Guardian';
+
+        developer.log('User role: $userRole', name: 'LoginScreen');
+
+        Widget destinationScreen;
+        switch (userRole.toLowerCase()) {
+          case 'manager':
+            destinationScreen = const ManagerDashboardScreen();
+            break;
+          case 'guardian':
+            // Assuming Guardian is Team Leader role
+            destinationScreen = const TeamLeaderDashboardScreen();
+            break;
+          case 'admin':
+            destinationScreen = const ManagerDashboardScreen(); // Admin gets manager dashboard
+            break;
+          default:
+            // Citizen or any other role
+            destinationScreen = const CitizenDashboardScreen();
+            break;
+        }
+
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => destinationScreen),
+          );
+        }
+      } else {
+        developer.log('Login failed with message: ${response['message']}', name: 'LoginScreen');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(response['message'] ?? 'Login failed'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      developer.log('Login error caught: $e', name: 'LoginScreen', error: e);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Login error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        developer.log('Login loading state set to false', name: 'LoginScreen');
+      }
     }
   }
 
@@ -462,17 +546,17 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              const Color(0xFFE0F7FA),
-              const Color(0xFFB2EBF2),
-              const Color(0xFF80DEEA),
-              const Color(0xFF4DD0E1),
+              Color(0xFFE0F7FA),
+              Color(0xFFB2EBF2),
+              Color(0xFF80DEEA),
+              Color(0xFF4DD0E1),
             ],
-            stops: const [0.0, 0.3, 0.7, 1.0],
+            stops: [0.0, 0.3, 0.7, 1.0],
           ),
         ),
         child: SafeArea(
@@ -481,7 +565,7 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.all(24.0),
               child: Card(
                 elevation: 24,
-                shadowColor: Colors.teal.shade200.withOpacity(0.5),
+                shadowColor: Colors.teal.shade200.withValues(alpha: 0.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24),
                 ),
@@ -502,7 +586,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       stops: const [0.0, 0.5, 1.0],
                     ),
                     border: Border.all(
-                      color: Colors.teal.shade100.withOpacity(0.3),
+                      color: Colors.teal.shade100.withValues(alpha: 0.3),
                       width: 1,
                     ),
                   ),
@@ -526,13 +610,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.teal.shade300.withOpacity(0.6),
+                                color: Colors.teal.shade300.withValues(alpha: 0.6),
                                 blurRadius: 25,
                                 spreadRadius: 8,
                                 offset: const Offset(0, 4),
                               ),
                               BoxShadow(
-                                color: Colors.cyan.shade200.withOpacity(0.4),
+                                color: Colors.cyan.shade200.withValues(alpha: 0.4),
                                 blurRadius: 15,
                                 spreadRadius: 4,
                                 offset: const Offset(0, 2),
@@ -571,10 +655,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           decoration: BoxDecoration(
-                            color: Colors.teal.shade50.withOpacity(0.7),
+                            color: Colors.teal.shade50.withValues(alpha: 0.7),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: Colors.teal.shade200.withOpacity(0.5),
+                              color: Colors.teal.shade200.withValues(alpha: 0.5),
                               width: 1,
                             ),
                           ),
@@ -595,12 +679,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.teal.shade100.withOpacity(0.3),
+                                color: Colors.teal.shade100.withValues(alpha: 0.3),
                                 blurRadius: 12,
                                 offset: const Offset(0, 6),
                               ),
                               BoxShadow(
-                                color: Colors.white.withOpacity(0.8),
+                                color: Colors.white.withValues(alpha: 0.8),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
@@ -639,7 +723,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.teal.shade200.withOpacity(0.5),
+                                      color: Colors.teal.shade200.withValues(alpha: 0.5),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),
@@ -658,7 +742,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide(
-                                  color: Colors.teal.shade200.withOpacity(0.3),
+                                  color: Colors.teal.shade200.withValues(alpha: 0.3),
                                   width: 1,
                                 ),
                               ),
@@ -690,12 +774,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.teal.shade100.withOpacity(0.3),
+                                color: Colors.teal.shade100.withValues(alpha: 0.3),
                                 blurRadius: 12,
                                 offset: const Offset(0, 6),
                               ),
                               BoxShadow(
-                                color: Colors.white.withOpacity(0.8),
+                                color: Colors.white.withValues(alpha: 0.8),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
@@ -735,7 +819,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.teal.shade200.withOpacity(0.5),
+                                      color: Colors.teal.shade200.withValues(alpha: 0.5),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),
@@ -754,7 +838,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide(
-                                  color: Colors.teal.shade200.withOpacity(0.3),
+                                  color: Colors.teal.shade200.withValues(alpha: 0.3),
                                   width: 1,
                                 ),
                               ),
@@ -797,84 +881,59 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.teal.shade300.withOpacity(0.6),
+                                color: Colors.teal.shade300.withValues(alpha: 0.6),
                                 blurRadius: 20,
                                 offset: const Offset(0, 10),
                               ),
                               BoxShadow(
-                                color: Colors.cyan.shade200.withOpacity(0.4),
+                                color: Colors.cyan.shade200.withValues(alpha: 0.4),
                                 blurRadius: 15,
                                 offset: const Offset(0, 5),
                               ),
                             ],
                           ),
                           child: ElevatedButton(
-                            onPressed: _login,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.transparent,
-                              shadowColor: Colors.transparent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              elevation: 0,
+                          onPressed: _isLoading ? null : _login,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.login,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                const Text(
-                                  "LOGIN",
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    letterSpacing: 2,
-                                  ),
-                                ),
-                              ],
-                            ),
+                            elevation: 0,
                           ),
-                        ),
-                        const SizedBox(height: 32),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.teal.shade50.withOpacity(0.5),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: Colors.teal.shade200.withOpacity(0.3),
-                              width: 1,
-                            ),
-                          ),
-                          child: Row(
+                          child: _isLoading
+                              ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                              : const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
-                                Icons.info_outline,
-                                size: 16,
-                                color: Colors.teal.shade600,
+                                Icons.login,
+                                color: Colors.white,
+                                size: 20,
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  "Any credentials will work for demo purposes",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.teal.shade700,
-                                    fontStyle: FontStyle.italic,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  textAlign: TextAlign.center,
+                              SizedBox(width: 8),
+                              Text(
+                                "LOGIN",
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  letterSpacing: 2,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        ),
+                        const SizedBox(height: 32),
                       ],
                     ),
                   ),
@@ -898,26 +957,43 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
+  final AuthService _authService = AuthService();
+  User? _currentUser;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    final user = await _authService.getCurrentUser();
+    if (mounted) {
+      setState(() => _currentUser = user);
+    }
+  }
+
   final List<Widget> _screens = [
     const ReportScreen(),
     const ReportsListScreen(),
+    const ManagerDashboardScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              const Color(0xFFE0F7FA),
-              const Color(0xFFB2EBF2),
-              const Color(0xFF80DEEA),
-              const Color(0xFF4DD0E1),
+              Color(0xFFE0F7FA),
+              Color(0xFFB2EBF2),
+              Color(0xFF80DEEA),
+              Color(0xFF4DD0E1),
             ],
-            stops: const [0.0, 0.3, 0.7, 1.0],
+            stops: [0.0, 0.3, 0.7, 1.0],
           ),
         ),
         child: _screens[_currentIndex],
@@ -935,7 +1011,7 @@ class _MainScreenState extends State<MainScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.teal.shade300.withOpacity(0.3),
+              color: Colors.teal.shade300.withValues(alpha: 0.3),
               blurRadius: 15,
               offset: const Offset(0, -5),
             ),
@@ -947,7 +1023,7 @@ class _MainScreenState extends State<MainScreen> {
           backgroundColor: Colors.transparent,
           elevation: 0,
           selectedItemColor: Colors.white,
-          unselectedItemColor: Colors.white.withOpacity(0.7),
+          unselectedItemColor: Colors.white.withValues(alpha: 0.7),
           selectedLabelStyle: const TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 12,
@@ -961,7 +1037,7 @@ class _MainScreenState extends State<MainScreen> {
               icon: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: _currentIndex == 0 ? Colors.white.withOpacity(0.2) : Colors.transparent,
+                  color: _currentIndex == 0 ? Colors.white.withValues(alpha: 0.2) : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.add_circle, size: 24),
@@ -972,16 +1048,41 @@ class _MainScreenState extends State<MainScreen> {
               icon: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: _currentIndex == 1 ? Colors.white.withOpacity(0.2) : Colors.transparent,
+                  color: _currentIndex == 1 ? Colors.white.withValues(alpha: 0.2) : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.list, size: 24),
               ),
               label: 'Reports',
             ),
+            BottomNavigationBarItem(
+              icon: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: _currentIndex == 2 ? Colors.white.withValues(alpha: 0.2) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.dashboard, size: 24),
+              ),
+              label: 'Dashboard',
+            ),
           ],
         ),
       ),
+      floatingActionButton: _currentUser != null ? FloatingActionButton(
+        onPressed: () async {
+          await _authService.logout();
+          if (mounted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const LoginScreen()),
+            );
+          }
+        },
+        backgroundColor: Colors.red.shade600,
+        tooltip: 'Logout',
+        child: const Icon(Icons.logout, color: Colors.white),
+      ) : null,
     );
   }
 }
@@ -1071,9 +1172,18 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Future<void> _generateReport() async {
-    if (!_formKey.currentState!.validate()) return;
+    developer.log('Starting report generation', name: 'ReportScreen');
+    developer.log('Coordinates: ${coordinatesController.text}', name: 'ReportScreen');
+    developer.log('Severity: $severity', name: 'ReportScreen');
+    developer.log('Image available: ${_image != null}', name: 'ReportScreen');
+
+    if (!_formKey.currentState!.validate()) {
+      developer.log('Form validation failed', name: 'ReportScreen');
+      return;
+    }
 
     if (_image == null) {
+      developer.log('No image selected', name: 'ReportScreen');
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please take a photo'), backgroundColor: Colors.orange),
       );
@@ -1081,8 +1191,10 @@ class _ReportScreenState extends State<ReportScreen> {
     }
 
     setState(() => _isLoading = true);
+    developer.log('Report generation loading state set to true', name: 'ReportScreen');
 
     try {
+      // For now, we'll save locally and also try to send to backend
       final report = PollutionReport(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         coordinates: coordinatesController.text,
@@ -1091,11 +1203,21 @@ class _ReportScreenState extends State<ReportScreen> {
         timestamp: DateTime.now(),
       );
 
+      developer.log('Created report with ID: ${report.id}', name: 'ReportScreen');
+
+      // Save locally first
+      developer.log('Saving report locally', name: 'ReportScreen');
       await _saveReport(report);
+
+      // Try to send to backend (for future WhatsApp integration)
+      // Note: This would need to be adapted for the actual backend API
+      // For now, we'll just save locally
 
       setState(() {
         incidentReport = "📍 Coordinates: ${coordinatesController.text}\n⚠️ Severity: $severity\n📅 Date: ${report.timestamp.toString().split('.')[0]}\n📝 Status: Issue reported successfully!\n🆔 Report ID: ${report.id}";
       });
+
+      developer.log('Report generated successfully', name: 'ReportScreen');
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1103,6 +1225,7 @@ class _ReportScreenState extends State<ReportScreen> {
         );
       }
     } catch (e) {
+      developer.log('Error generating report: $e', name: 'ReportScreen', error: e);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error saving report: $e'), backgroundColor: Colors.red),
@@ -1110,6 +1233,7 @@ class _ReportScreenState extends State<ReportScreen> {
       }
     } finally {
       setState(() => _isLoading = false);
+      developer.log('Report generation loading state set to false', name: 'ReportScreen');
     }
   }
 
@@ -1130,17 +1254,17 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              const Color(0xFFE0F7FA),
-              const Color(0xFFB2EBF2),
-              const Color(0xFF80DEEA),
-              const Color(0xFF4DD0E1),
+              Color(0xFFE0F7FA),
+              Color(0xFFB2EBF2),
+              Color(0xFF80DEEA),
+              Color(0xFF4DD0E1),
             ],
-            stops: const [0.0, 0.3, 0.7, 1.0],
+            stops: [0.0, 0.3, 0.7, 1.0],
           ),
         ),
         child: SafeArea(
@@ -1161,12 +1285,12 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.teal.shade300.withOpacity(0.4),
+                      color: Colors.teal.shade300.withValues(alpha: 0.4),
                       blurRadius: 15,
                       offset: const Offset(0, 4),
                     ),
                     BoxShadow(
-                      color: Colors.cyan.shade200.withOpacity(0.3),
+                      color: Colors.cyan.shade200.withValues(alpha: 0.3),
                       blurRadius: 10,
                       offset: const Offset(0, 2),
                     ),
@@ -1181,10 +1305,10 @@ class _ReportScreenState extends State<ReportScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.3),
+                          color: Colors.white.withValues(alpha: 0.3),
                           width: 1,
                         ),
                       ),
@@ -1208,10 +1332,10 @@ class _ReportScreenState extends State<ReportScreen> {
                     ),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.3),
+                          color: Colors.white.withValues(alpha: 0.3),
                           width: 1,
                         ),
                       ),
@@ -1287,7 +1411,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                           borderRadius: BorderRadius.circular(14),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: Colors.teal.shade200.withOpacity(0.5),
+                                              color: Colors.teal.shade200.withValues(alpha: 0.5),
                                               blurRadius: 8,
                                               offset: const Offset(0, 2),
                                             ),
@@ -1328,13 +1452,13 @@ class _ReportScreenState extends State<ReportScreen> {
                                       ),
                                       borderRadius: BorderRadius.circular(20),
                                       border: Border.all(
-                                        color: Colors.teal.shade200.withOpacity(0.5),
+                                        color: Colors.teal.shade200.withValues(alpha: 0.5),
                                         width: 2,
                                         style: BorderStyle.solid,
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.teal.shade100.withOpacity(0.3),
+                                          color: Colors.teal.shade100.withValues(alpha: 0.3),
                                           blurRadius: 12,
                                           offset: const Offset(0, 6),
                                         ),
@@ -1357,7 +1481,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                             shape: BoxShape.circle,
                                             boxShadow: [
                                               BoxShadow(
-                                                color: Colors.teal.shade200.withOpacity(0.5),
+                                                color: Colors.teal.shade200.withValues(alpha: 0.5),
                                                 blurRadius: 10,
                                                 offset: const Offset(0, 4),
                                               ),
@@ -1416,12 +1540,12 @@ class _ReportScreenState extends State<ReportScreen> {
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.teal.shade300.withOpacity(0.6),
+                                          color: Colors.teal.shade300.withValues(alpha: 0.6),
                                           blurRadius: 15,
                                           offset: const Offset(0, 8),
                                         ),
                                         BoxShadow(
-                                          color: Colors.cyan.shade200.withOpacity(0.4),
+                                          color: Colors.cyan.shade200.withValues(alpha: 0.4),
                                           blurRadius: 10,
                                           offset: const Offset(0, 4),
                                         ),
@@ -1509,7 +1633,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                           borderRadius: BorderRadius.circular(14),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: Colors.blue.shade200.withOpacity(0.5),
+                                              color: Colors.blue.shade200.withValues(alpha: 0.5),
                                               blurRadius: 8,
                                               offset: const Offset(0, 2),
                                             ),
@@ -1539,12 +1663,12 @@ class _ReportScreenState extends State<ReportScreen> {
                                       borderRadius: BorderRadius.circular(16),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.blue.shade100.withOpacity(0.3),
+                                          color: Colors.blue.shade100.withValues(alpha: 0.3),
                                           blurRadius: 12,
                                           offset: const Offset(0, 6),
                                         ),
                                         BoxShadow(
-                                          color: Colors.white.withOpacity(0.8),
+                                          color: Colors.white.withValues(alpha: 0.8),
                                           blurRadius: 8,
                                           offset: const Offset(0, 2),
                                         ),
@@ -1583,7 +1707,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                             borderRadius: BorderRadius.circular(12),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: Colors.blue.shade200.withOpacity(0.5),
+                                                color: Colors.blue.shade200.withValues(alpha: 0.5),
                                                 blurRadius: 8,
                                                 offset: const Offset(0, 2),
                                               ),
@@ -1602,7 +1726,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                         enabledBorder: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(16),
                                           borderSide: BorderSide(
-                                            color: Colors.blue.shade200.withOpacity(0.3),
+                                            color: Colors.blue.shade200.withValues(alpha: 0.3),
                                             width: 1,
                                           ),
                                         ),
@@ -1720,7 +1844,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                           borderRadius: BorderRadius.circular(14),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: Colors.orange.shade200.withOpacity(0.5),
+                                              color: Colors.orange.shade200.withValues(alpha: 0.5),
                                               blurRadius: 8,
                                               offset: const Offset(0, 2),
                                             ),
@@ -1750,19 +1874,19 @@ class _ReportScreenState extends State<ReportScreen> {
                                       borderRadius: BorderRadius.circular(16),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.orange.shade100.withOpacity(0.3),
+                                          color: Colors.orange.shade100.withValues(alpha: 0.3),
                                           blurRadius: 12,
                                           offset: const Offset(0, 6),
                                         ),
                                         BoxShadow(
-                                          color: Colors.white.withOpacity(0.8),
+                                          color: Colors.white.withValues(alpha: 0.8),
                                           blurRadius: 8,
                                           offset: const Offset(0, 2),
                                         ),
                                       ],
                                     ),
                                     child: DropdownButtonFormField<String>(
-                                      value: severity,
+                                      initialValue: severity,
                                       items: const [
                                         DropdownMenuItem(
                                           value: "Low",
@@ -1831,7 +1955,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                         enabledBorder: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(16),
                                           borderSide: BorderSide(
-                                            color: Colors.orange.shade200.withOpacity(0.3),
+                                            color: Colors.orange.shade200.withValues(alpha: 0.3),
                                             width: 1,
                                           ),
                                         ),
@@ -1886,12 +2010,12 @@ class _ReportScreenState extends State<ReportScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.teal.shade300.withOpacity(0.6),
+                                color: Colors.teal.shade300.withValues(alpha: 0.6),
                                 blurRadius: 25,
                                 offset: const Offset(0, 12),
                               ),
                               BoxShadow(
-                                color: Colors.cyan.shade200.withOpacity(0.4),
+                                color: Colors.cyan.shade200.withValues(alpha: 0.4),
                                 blurRadius: 15,
                                 offset: const Offset(0, 6),
                               ),
@@ -1908,7 +2032,7 @@ class _ReportScreenState extends State<ReportScreen> {
                               elevation: 0,
                             ),
                             child: _isLoading
-                                ? Row(
+                                ? const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 SizedBox(
@@ -1916,11 +2040,11 @@ class _ReportScreenState extends State<ReportScreen> {
                                   height: 28,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 3,
-                                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                   ),
                                 ),
-                                const SizedBox(width: 16),
-                                const Text(
+                                SizedBox(width: 16),
+                                Text(
                                   "Generating Report...",
                                   style: TextStyle(
                                     color: Colors.white,
@@ -1931,7 +2055,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                 ),
                               ],
                             )
-                                : Row(
+                                : const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
@@ -1939,8 +2063,8 @@ class _ReportScreenState extends State<ReportScreen> {
                                   color: Colors.white,
                                   size: 20,
                                 ),
-                                const SizedBox(width: 12),
-                                const Text(
+                                SizedBox(width: 12),
+                                Text(
                                   "GENERATE INCIDENT REPORT",
                                   style: TextStyle(
                                     color: Colors.white,
@@ -1962,12 +2086,12 @@ class _ReportScreenState extends State<ReportScreen> {
                               borderRadius: BorderRadius.circular(24),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.teal.shade100.withOpacity(0.4),
+                                  color: Colors.teal.shade100.withValues(alpha: 0.4),
                                   blurRadius: 20,
                                   offset: const Offset(0, 8),
                                 ),
                                 BoxShadow(
-                                  color: Colors.cyan.shade100.withOpacity(0.3),
+                                  color: Colors.cyan.shade100.withValues(alpha: 0.3),
                                   blurRadius: 12,
                                   offset: const Offset(0, 4),
                                 ),
@@ -1992,7 +2116,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                     stops: const [0.0, 0.5, 1.0],
                                   ),
                                   border: Border.all(
-                                    color: Colors.teal.shade200.withOpacity(0.3),
+                                    color: Colors.teal.shade200.withValues(alpha: 0.3),
                                     width: 1,
                                   ),
                                 ),
@@ -2016,7 +2140,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                             borderRadius: BorderRadius.circular(14),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: Colors.teal.shade300.withOpacity(0.5),
+                                                color: Colors.teal.shade300.withValues(alpha: 0.5),
                                                 blurRadius: 8,
                                                 offset: const Offset(0, 2),
                                               ),
@@ -2047,12 +2171,12 @@ class _ReportScreenState extends State<ReportScreen> {
                                         color: Colors.white,
                                         borderRadius: BorderRadius.circular(18),
                                         border: Border.all(
-                                          color: Colors.teal.shade200.withOpacity(0.5),
+                                          color: Colors.teal.shade200.withValues(alpha: 0.5),
                                           width: 1,
                                         ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.teal.shade100.withOpacity(0.3),
+                                            color: Colors.teal.shade100.withValues(alpha: 0.3),
                                             blurRadius: 8,
                                             offset: const Offset(0, 2),
                                           ),
@@ -2095,11 +2219,14 @@ class ReportsListScreen extends StatefulWidget {
 }
 
 class _ReportsListScreenState extends State<ReportsListScreen> {
-  List<PollutionReport> _reports = [];
-  List<PollutionReport> _filteredReports = [];
+  List<PollutionReport> _localReports = [];
+  List<Incident> _backendIncidents = [];
+  List<dynamic> _allReports = [];
+  List<dynamic> _filteredReports = [];
   bool _isLoading = true;
   String _searchQuery = '';
   String _selectedSeverity = 'All';
+  final ApiService _apiService = ApiService();
 
   @override
   void initState() {
@@ -2108,19 +2235,43 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
   }
 
   Future<void> _loadReports() async {
+    developer.log('Starting to load reports', name: 'ReportsListScreen');
+
     try {
+      // Load local reports
+      developer.log('Loading local reports from SharedPreferences', name: 'ReportsListScreen');
       final prefs = await SharedPreferences.getInstance();
       final reportsJson = prefs.getStringList('reports') ?? [];
+      _localReports = reportsJson
+          .map((json) => PollutionReport.fromJson(jsonDecode(json)))
+          .toList()
+        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
 
-      setState(() {
-        _reports = reportsJson
-            .map((json) => PollutionReport.fromJson(jsonDecode(json)))
-            .toList()
-          ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-        _filteredReports = _reports;
-        _isLoading = false;
-      });
+      developer.log('Loaded ${_localReports.length} local reports', name: 'ReportsListScreen');
+
+      // Try to load backend incidents
+      try {
+        developer.log('Attempting to load backend incidents', name: 'ReportsListScreen');
+        _backendIncidents = await _apiService.getIncidents();
+        developer.log('Successfully loaded ${_backendIncidents.length} backend incidents', name: 'ReportsListScreen');
+      } catch (e) {
+        // Backend might not be available, continue with local reports
+        developer.log('Backend not available: $e', name: 'ReportsListScreen', error: e);
+        print('Backend not available: $e');
+      }
+
+      // Combine reports (local + backend)
+      _allReports = [..._localReports, ..._backendIncidents];
+      _filteredReports = _allReports;
+      _isLoading = false;
+
+      developer.log('Combined reports: ${_allReports.length} total (${_localReports.length} local, ${_backendIncidents.length} backend)', name: 'ReportsListScreen');
+
+      if (mounted) {
+        setState(() {});
+      }
     } catch (e) {
+      developer.log('Error loading reports: $e', name: 'ReportsListScreen', error: e);
       setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -2132,11 +2283,25 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
 
   void _filterReports() {
     setState(() {
-      _filteredReports = _reports.where((report) {
+      _filteredReports = _allReports.where((report) {
+        String coordinates = '';
+        String id = '';
+        String severity = '';
+
+        if (report is PollutionReport) {
+          coordinates = report.coordinates;
+          id = report.id;
+          severity = report.severity;
+        } else if (report is Incident) {
+          coordinates = report.formattedLocation;
+          id = report.incidentNumber;
+          severity = report.priority;
+        }
+
         final matchesSearch = _searchQuery.isEmpty ||
-            report.coordinates.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-            report.id.toLowerCase().contains(_searchQuery.toLowerCase());
-        final matchesSeverity = _selectedSeverity == 'All' || report.severity == _selectedSeverity;
+            coordinates.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+            id.toLowerCase().contains(_searchQuery.toLowerCase());
+        final matchesSeverity = _selectedSeverity == 'All' || severity == _selectedSeverity;
         return matchesSearch && matchesSeverity;
       }).toList();
     });
@@ -2152,13 +2317,40 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
 
       for (int i = 0; i < _filteredReports.length; i++) {
         final report = _filteredReports[i];
-        buffer.writeln('Report ${i + 1}:');
-        buffer.writeln('ID: ${report.id}');
-        buffer.writeln('Coordinates: ${report.coordinates}');
-        buffer.writeln('Severity: ${report.severity}');
-        buffer.writeln('Date: ${report.timestamp}');
-        buffer.writeln('Status: ${report.status}');
-        buffer.writeln('Image Path: ${report.imagePath}');
+
+        // Handle both types of reports
+        String id = '';
+        String coordinates = '';
+        String severity = '';
+        String timestamp = '';
+        String status = '';
+        String imagePath = '';
+        String source = '';
+
+        if (report is PollutionReport) {
+          id = report.id;
+          coordinates = report.coordinates;
+          severity = report.severity;
+          timestamp = report.timestamp.toString();
+          status = report.status;
+          imagePath = report.imagePath;
+          source = 'Local';
+        } else if (report is Incident) {
+          id = report.incidentNumber;
+          coordinates = report.formattedLocation;
+          severity = report.priority;
+          timestamp = report.createdAt.toString();
+          status = report.status;
+          source = 'Backend';
+        }
+
+        buffer.writeln('Report ${i + 1} ($source):');
+        buffer.writeln('ID: $id');
+        buffer.writeln('Coordinates: $coordinates');
+        buffer.writeln('Severity: $severity');
+        buffer.writeln('Date: $timestamp');
+        buffer.writeln('Status: $status');
+        if (imagePath.isNotEmpty) buffer.writeln('Image Path: $imagePath');
         buffer.writeln('-' * 30);
         buffer.writeln();
       }
@@ -2209,7 +2401,7 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.teal.shade300.withOpacity(0.4),
+                color: Colors.teal.shade300.withValues(alpha: 0.4),
                 blurRadius: 15,
                 offset: const Offset(0, 4),
               ),
@@ -2220,10 +2412,10 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
           Container(
             margin: const EdgeInsets.only(right: 8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: Colors.white.withOpacity(0.3),
+                color: Colors.white.withValues(alpha: 0.3),
                 width: 1,
               ),
             ),
@@ -2240,17 +2432,17 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
         ],
       ),
       body: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              const Color(0xFFE0F7FA),
-              const Color(0xFFB2EBF2),
-              const Color(0xFF80DEEA),
-              const Color(0xFF4DD0E1),
+              Color(0xFFE0F7FA),
+              Color(0xFFB2EBF2),
+              Color(0xFF80DEEA),
+              Color(0xFF4DD0E1),
             ],
-            stops: const [0.0, 0.3, 0.7, 1.0],
+            stops: [0.0, 0.3, 0.7, 1.0],
           ),
         ),
         child: Column(
@@ -2265,12 +2457,12 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.teal.shade100.withOpacity(0.3),
+                          color: Colors.teal.shade100.withValues(alpha: 0.3),
                           blurRadius: 12,
                           offset: const Offset(0, 6),
                         ),
                         BoxShadow(
-                          color: Colors.white.withOpacity(0.8),
+                          color: Colors.white.withValues(alpha: 0.8),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -2307,7 +2499,7 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.teal.shade200.withOpacity(0.5),
+                                color: Colors.teal.shade200.withValues(alpha: 0.5),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
@@ -2326,7 +2518,7 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide(
-                            color: Colors.teal.shade200.withOpacity(0.3),
+                            color: Colors.teal.shade200.withValues(alpha: 0.3),
                             width: 1,
                           ),
                         ),
@@ -2354,20 +2546,20 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: Colors.teal.shade200.withOpacity(0.3),
+                        color: Colors.teal.shade200.withValues(alpha: 0.3),
                         width: 1,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.teal.shade100.withOpacity(0.3),
+                          color: Colors.teal.shade100.withValues(alpha: 0.3),
                           blurRadius: 12,
                           offset: const Offset(0, 6),
                         ),
                         BoxShadow(
-                          color: Colors.white.withOpacity(0.8),
+                          color: Colors.white.withValues(alpha: 0.8),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -2389,7 +2581,7 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.orange.shade200.withOpacity(0.5),
+                                color: Colors.orange.shade200.withValues(alpha: 0.5),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
@@ -2418,7 +2610,7 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
                               color: Colors.grey.shade50,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: Colors.orange.shade200.withOpacity(0.3),
+                                color: Colors.orange.shade200.withValues(alpha: 0.3),
                                 width: 1,
                               ),
                             ),
@@ -2477,166 +2669,245 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
                 ),
               )
                   : ListView.builder(
-               itemCount: _filteredReports.length,
-               itemBuilder: (context, index) {
-                 final report = _filteredReports[index];
-                 return Container(
-                   margin: const EdgeInsets.symmetric(
-                     horizontal: 16,
-                     vertical: 6,
-                   ),
-                   decoration: BoxDecoration(
-                     borderRadius: BorderRadius.circular(16),
-                     boxShadow: [
-                       BoxShadow(
-                         color: _getSeverityColor(report.severity).withOpacity(0.2),
-                         blurRadius: 12,
-                         offset: const Offset(0, 4),
-                       ),
-                       BoxShadow(
-                         color: Colors.white.withOpacity(0.8),
-                         blurRadius: 8,
-                         offset: const Offset(0, 2),
-                       ),
-                     ],
-                   ),
-                   child: Card(
-                     elevation: 0,
-                     shape: RoundedRectangleBorder(
-                       borderRadius: BorderRadius.circular(16),
-                     ),
-                     child: Container(
-                       decoration: BoxDecoration(
-                         borderRadius: BorderRadius.circular(16),
-                         gradient: LinearGradient(
-                           begin: Alignment.topLeft,
-                           end: Alignment.bottomRight,
-                           colors: [
-                             Colors.white,
-                             Colors.grey.shade50,
-                           ],
-                         ),
-                         border: Border.all(
-                           color: _getSeverityColor(report.severity).withOpacity(0.3),
-                           width: 1,
-                         ),
-                       ),
-                       child: ListTile(
-                         contentPadding: const EdgeInsets.all(16),
-                         leading: Container(
-                           width: 50,
-                           height: 50,
-                           decoration: BoxDecoration(
-                             gradient: LinearGradient(
-                               colors: [
-                                 _getSeverityColor(report.severity),
-                                 _getSeverityColor(report.severity).withOpacity(0.7),
-                               ],
-                               begin: Alignment.topLeft,
-                               end: Alignment.bottomRight,
-                             ),
-                             shape: BoxShape.circle,
-                             boxShadow: [
-                               BoxShadow(
-                                 color: _getSeverityColor(report.severity).withOpacity(0.4),
-                                 blurRadius: 8,
-                                 offset: const Offset(0, 2),
-                               ),
-                             ],
-                           ),
-                           child: Icon(
-                             _getSeverityIcon(report.severity),
-                             color: Colors.white,
-                             size: 24,
-                           ),
-                         ),
-                         title: Text(
-                           'Report ${report.id}',
-                           style: const TextStyle(
-                             fontSize: 18,
-                             fontWeight: FontWeight.bold,
-                             color: Colors.black87,
-                           ),
-                         ),
-                         subtitle: Column(
-                           crossAxisAlignment: CrossAxisAlignment.start,
-                           children: [
-                             const SizedBox(height: 8),
-                             Row(
-                               children: [
-                                 Icon(
-                                   Icons.location_on,
-                                   size: 16,
-                                   color: Colors.blue.shade600,
-                                 ),
-                                 const SizedBox(width: 4),
-                                 Expanded(
-                                   child: Text(
-                                     report.coordinates,
-                                     style: TextStyle(
-                                       color: Colors.grey.shade700,
-                                       fontSize: 14,
-                                       fontWeight: FontWeight.w500,
-                                     ),
-                                   ),
-                                 ),
-                               ],
-                             ),
-                             const SizedBox(height: 4),
-                             Row(
-                               children: [
-                                 Icon(
-                                   Icons.calendar_today,
-                                   size: 16,
-                                   color: Colors.teal.shade600,
-                                 ),
-                                 const SizedBox(width: 4),
-                                 Text(
-                                   _formatDate(report.timestamp),
-                                   style: TextStyle(
-                                     color: Colors.grey.shade600,
-                                     fontSize: 14,
-                                   ),
-                                 ),
-                               ],
-                             ),
-                           ],
-                         ),
-                         trailing: Container(
-                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                           decoration: BoxDecoration(
-                             color: _getSeverityColor(report.severity).withOpacity(0.1),
-                             borderRadius: BorderRadius.circular(20),
-                             border: Border.all(
-                               color: _getSeverityColor(report.severity).withOpacity(0.3),
-                               width: 1,
-                             ),
-                           ),
-                           child: Text(
-                             report.severity,
-                             style: TextStyle(
-                               color: _getSeverityColor(report.severity),
-                               fontWeight: FontWeight.bold,
-                               fontSize: 12,
-                             ),
-                           ),
-                         ),
-                         onTap: () {
-                           Navigator.push(
-                             context,
-                             MaterialPageRoute(
-                               builder: (context) => ReportDetailScreen(
-                                 report: report,
-                               ),
-                             ),
-                           );
-                         },
-                       ),
-                     ),
-                   ),
-                 );
-               },
-             ),
+                itemCount: _filteredReports.length,
+                itemBuilder: (context, index) {
+                  final report = _filteredReports[index];
+
+                  // Handle both PollutionReport and Incident types
+                  late String id;
+                  late String coordinates;
+                  late String severity;
+                  late DateTime timestamp;
+                  late String status;
+                  late bool isBackendReport;
+
+                  if (report is PollutionReport) {
+                    id = report.id;
+                    coordinates = report.coordinates;
+                    severity = report.severity;
+                    timestamp = report.timestamp;
+                    status = report.status;
+                    isBackendReport = false;
+                  } else if (report is Incident) {
+                    id = report.incidentNumber;
+                    coordinates = report.formattedLocation;
+                    severity = report.priority;
+                    timestamp = report.createdAt;
+                    status = report.status;
+                    isBackendReport = true;
+                  } else {
+                    return const SizedBox.shrink();
+                  }
+
+                  return Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _getSeverityColor(severity).withValues(alpha: 0.2),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                        BoxShadow(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.white,
+                              Colors.grey.shade50,
+                            ],
+                          ),
+                          border: Border.all(
+                            color: _getSeverityColor(severity).withValues(alpha: 0.3),
+                            width: 1,
+                          ),
+                        ),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.all(16),
+                          leading: Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  _getSeverityColor(severity),
+                                  _getSeverityColor(severity).withValues(alpha: 0.7),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _getSeverityColor(severity).withValues(alpha: 0.4),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              _getSeverityIcon(severity),
+                              color: Colors.white,
+                              size: 24,
+                            ),
+                          ),
+                          title: Row(
+                            children: [
+                              Text(
+                                'Report $id',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              if (isBackendReport) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.shade100,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Text(
+                                    'Backend',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.blue,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.location_on,
+                                    size: 16,
+                                    color: Colors.blue.shade600,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      coordinates,
+                                      style: TextStyle(
+                                        color: Colors.grey.shade700,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.calendar_today,
+                                    size: 16,
+                                    color: Colors.teal.shade600,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    _formatDate(timestamp),
+                                    style: TextStyle(
+                                      color: Colors.grey.shade600,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (isBackendReport) ...[
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info,
+                                      size: 16,
+                                      color: Colors.green.shade600,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Status: $status',
+                                      style: TextStyle(
+                                        color: Colors.grey.shade600,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: _getSeverityColor(severity).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: _getSeverityColor(severity).withValues(alpha: 0.3),
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              severity,
+                              style: TextStyle(
+                                color: _getSeverityColor(severity),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          onTap: () {
+                            if (report is PollutionReport) {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ReportDetailScreen(
+                                    report: report,
+                                  ),
+                                ),
+                              );
+                            } else if (report is Incident) {
+                              // Could show backend incident details
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Backend incident: ${report.description}'),
+                                  backgroundColor: Colors.blue,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
           ],
         ),
